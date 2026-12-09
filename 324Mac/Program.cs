@@ -510,7 +510,7 @@ namespace _3ISIP324_Siniavskaya
                         TeacherCourses();
                         break;
                     case "0":
-                        return; //завершает метод Main(), а вместе с ним и программу
+                        return; //завершает метод Main(), а вместе с ним и программу 
                     default:
                         Console.WriteLine("Такого пункта меню нет!");
                         break;
