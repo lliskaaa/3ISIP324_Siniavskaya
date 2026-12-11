@@ -5,519 +5,522 @@ using System.Linq;
 
 namespace _3ISIP324_Siniavskaya
 {
-    public enum Gender //просто захотела
+    public enum VragType
     {
-        Мужской = 1,
-        Женский
+        Goblin, // Гоблин — имеет шанс нанести критический урон.
+        Skelet, // Скелет — игнорирует защиту игрока.
+        Mag, // Маг — имеет шанс наложить «заморозку» (игрок пропускает следующий ход).
+        VVG, // ВВГ (раса Гоблин)
+        Kovalsky, // Ковальский (раса Скелет)
+        ArchimageCpp, // АрхимагC++ (раса Маг)
+        PestovC // ПестовС-- (раса Скелет)    
     }
-    class Person //Абстракция (выбраны самые важные поля)
+    public enum PredmetType
     {
-        private static int nextID = 1;
-        public int ID { get; private set; } //Инкапсуляция
-        public string Name { get; set; }
-        public int Age { get; set; }
-        public Gender Gender { get; set; }
-        public string ContactInfo { get; set; }
-        
-        public Person(string name, int age, Gender gender, string contactInfo)
-        {
-            ID = nextID++;
-            Name = name;
-            Age = age;
-            Gender = gender;
-            ContactInfo = contactInfo;
-        }
-        
-        public virtual void PrintInfo()
-        {
-            Console.WriteLine($"ID: {ID}, ФИО: {Name}, Пол: {Gender}, Возраст: {Age}, Контакты: {ContactInfo}");
-        }
-    }
-    
-    class Student : Person //Наследование
-    {
-        private List<Course> courses = new List<Course>();
-        public Student(string name, int age, Gender gender, string contactInfo)
-            : base(name, age, gender, contactInfo)
-        {
-        }
-        
-        public void AddCourse(Course course)
-        {
-            if (!courses.Contains(course)) //Contains метод C# который проверяет содержится ли определённый элемент в списке
-            {
-                courses.Add(course);
-            }
-        }
-        
-        public override void PrintInfo() //Полиморфизм
-        {
-            base.PrintInfo();
-            Console.WriteLine("Роль: студент");
-        }
-        
-        public void ShowCourses()
-        {
-            if (courses.Count == 0)
-            {
-                Console.WriteLine("Студент пока не записан на курсы.");
-                return;
-            }
-            foreach (Course course in courses)
-            {
-                Console.WriteLine($"ID курса: {course.ID}, Название: {course.Name}");
-            }
-        }
-    }
-    
-    class Teacher : Person
-    {
-        private List<Course> courses = new List<Course>();
-        public Teacher(string name, int age, Gender gender, string contactInfo)
-            : base(name, age, gender, contactInfo)
-        {
-        }
-        
-        public void AddCourse(Course course)
-        {
-            if (!courses.Contains(course))
-            {
-                courses.Add(course);
-            }
-        }
-        
-        public void RemoveCourse(Course course)
-        {
-            courses.Remove(course);
-        }
-        
-        public override void PrintInfo()
-        {
-            base.PrintInfo();
-            Console.WriteLine("Роль: преподаватель");
-        }
-        
-        public void ShowCourses()
-        {
-            if (courses.Count == 0)
-            {
-                Console.WriteLine("Преподаватель пока не ведёт курсы.");
-                return;
-            }
-            foreach (Course course in courses)
-            {
-                Console.WriteLine($"ID курса: {course.ID}, Название: {course.Name}");
-            }
-        }
-    }
-    
-    class Course
-    {
-        private static int nextID = 1;
-        public int ID { get; private set; }
-        public string Name { get; set; }
-        public string Description { get; set; }
-        public Teacher? Teacher { get; private set; }
-        private List<Student> students = new List<Student>();
-        
-        public Course(string name, string description)
-        {
-            ID = nextID++;
-            Name = name;
-            Description = description;
-        }
-        
-        public bool AddStudent(Student student)
-        {
-            if (students.Contains(student))
-            {
-                return false;
-            }
-            students.Add(student);
-            student.AddCourse(this);
-            return true;
-        }
-        
-        public bool SetTeacher(Teacher teacher)
-        {
-            if (Teacher == teacher)
-            {
-                return false;
-            }
-            if (Teacher != null)
-            {
-                Teacher.RemoveCourse(this);
-            }
-            Teacher = teacher;
-            teacher.AddCourse(this);
-            return true;
-        }
-        
-        public void ShowStudents()
-        {
-            if (students.Count == 0)
-            {
-                Console.WriteLine("На курсе пока нет студентов.");
-                return;
-            }
-            foreach (Student student in students)
-            {
-                Console.WriteLine($"ID: {student.ID}, ФИО: {student.Name}");
-            }
-        }
-        
-        public void PrintInfo()
-        {
-            Console.WriteLine($"ID курса: {ID}");
-            Console.WriteLine($"Название: {Name}");
-            Console.WriteLine($"Описание: {Description}");
-            Console.WriteLine($"Преподаватель: {(Teacher == null ? "Не назначен" : Teacher.Name)}");
-        }
+        Potion, // Зелье
+        Weapon, // Оружие
+        Armor // Броня
     }
 
     internal class Program
     {
-        static List<Student> students = new List<Student>();
-        static List<Teacher> teachers = new List<Teacher>();
-        static List<Course> courses = new List<Course>();
-        static bool ReadPersonData(string role, out string name, out int age, out Gender gender, out string contactInfo)
+        // ИЕРАРХИЯ ПРЕДМЕТОВ
+        public abstract class Predmet //абстрактный это класс заготовка
         {
-            name = "";
-            age = 0;
-            gender = Gender.Мужской;
-            contactInfo = "";
-            
-            Console.WriteLine($"Введите ФИО {role}:");
-            name = Console.ReadLine() ?? "";
-            if (name.Trim() == "")
+            public string Name { get; protected set; } /*protected set позволяет изменять значение внутри самого
+                                                       класса и его дочерних классов*/
+            public PredmetType Type { get; protected set; }
+            public Predmet(string name, PredmetType type)
             {
-                Console.WriteLine("ФИО не может быть пустым. Попробуйте снова.");
-                return false;
+                Name = name;
+                Type = type;
             }
-            
-            Console.WriteLine($"Введите возраст {role}:");
-            if (!int.TryParse(Console.ReadLine(), out age) || age <= 0 || age > 120)
-            {
-                Console.WriteLine("Некорректный возраст!");
-                return false;
-            }
-            
-            Console.WriteLine($"Выберите пол {role}:");
-            Console.WriteLine("1. Мужской");
-            Console.WriteLine("2. Женский");
-            if (!int.TryParse(Console.ReadLine(), out int genderChoice) || genderChoice < 1 || genderChoice > 2)
-            {
-                Console.WriteLine("Некорректный выбор пола!");
-                return false;
-            }
-            gender = (Gender)genderChoice;
-            
-            Console.WriteLine($"Введите контактную информацию {role}:");
-            contactInfo = Console.ReadLine() ?? "";
-            
-            if (contactInfo.Trim() == "")
-            {
-                Console.WriteLine("Контактная информация не может быть пустой!");
-                return false;
-            }
-            return true;
         }
-        
-        static void AddStudent()
+        public class Weapon : Predmet
         {
-            if (!ReadPersonData("студента", out string name, out int age, out Gender gender, out string contactInfo))
-                return;
-            Student newStudent = new Student(name, age, gender, contactInfo);
-            students.Add(newStudent);
-            Console.WriteLine($"Студент успешно добавлен. Его ID: {newStudent.ID}");
-        }
-        
-        static void AllStudents()
-        {
-            if (students.Count == 0)
+            public int AttackBonus { get; protected set; }
+            public Weapon(string name, int attackBonus)
+                : base(name, PredmetType.Weapon)
             {
-                Console.WriteLine("Список студентов пуст.");
-                return;
+                AttackBonus = attackBonus;
             }
-            Console.WriteLine("Полный список студентов:");
-            foreach (Student student in students)
+            public void PrintInfo()
             {
-                PrintPersonInfo(student);
+                                                   // ToUpper() переводит название в заглавные буквы
+                Console.WriteLine("Название: " + Name.ToUpper() + ", Дополнительная атака: " + AttackBonus);
+            }
+        }
+        public class Armor : Predmet
+        {
+            public int DefenseBonus { get; protected set; }
+            public Armor(string name, int defenseBonus)
+                : base(name, PredmetType.Armor)
+            {
+                DefenseBonus = defenseBonus;
+            }
+            public void PrintInfo()
+            {
+                Console.WriteLine("Название: " + Name.ToUpper() + ", Дополнительная защита: " + DefenseBonus); 
+            }
+        }
+        public class Potion : Predmet
+        {
+            public int HealAmount { get; protected set; }
+            public Potion(string name, int healAmount)
+                : base(name, PredmetType.Potion)
+            {
+                HealAmount = healAmount;
+            }
+            public void PrintInfo()
+            {
+                Console.WriteLine("Название: " + Name.ToUpper() + ", Восстановление здоровья: " + HealAmount + " HP");
             }
         }
         
-        static void PrintPersonInfo(Person person)
+        public abstract class Character
         {
-            person.PrintInfo();
-        }
-        
-        static void AddTeacher()
-        {
-            if (!ReadPersonData("преподавателя", out string name, out int age, out Gender gender, out string contactInfo))
-                return;
-            Teacher newTeacher = new Teacher(name, age, gender, contactInfo);
-            teachers.Add(newTeacher);
-            Console.WriteLine($"Преподаватель успешно добавлен. Его ID: {newTeacher.ID}");
-        }
-        
-        static void AllTeachers()
-        {
-            if (teachers.Count == 0)
-            {
-                Console.WriteLine("Список преподавателей пуст.");
-                return;
-            }
-            Console.WriteLine("Полный список преподавателей:");
-            foreach (Teacher teacher in teachers)
-            {
-                PrintPersonInfo(teacher);
-            }
-        }
-        
-        static void AddCourse()
-        {
-            Console.WriteLine("Введите название курса:");
-            string name = Console.ReadLine() ?? "";
-            if (name.Trim() == "")
-            {
-                Console.WriteLine("Название курса не может быть пустым!");
-                return;
-            }
-            
-            Console.WriteLine("Введите описание курса:");
-            string description = Console.ReadLine() ?? "";
-            if (description.Trim() == "")
-            {
-                Console.WriteLine("Описание курса не может быть пустым!");
-                return;
-            }
-            Course newCourse = new Course(name, description);
-            
-            courses.Add(newCourse);
-            Console.WriteLine($"Курс успешно создан. Его ID: {newCourse.ID}");
-        }
-        
-        static void AllCourses()
-        {
-            if (courses.Count == 0)
-            {
-                Console.WriteLine("Список курсов пуст.");
-                return;
-            }
-            Console.WriteLine("Полный список курсов:");
-            foreach (Course course in courses)
-            {
-                course.PrintInfo();
-            }
-        }
-        
-        static void TeacherToCourse()
-        {
-            Console.WriteLine("Введите ID преподавателя:");
-            if (!int.TryParse(Console.ReadLine(), out int teacherID))
-            {
-                Console.WriteLine("Нужно ввести число!");
-                return;
-            }
-            Teacher? teacher = teachers.FirstOrDefault(t => t.ID == teacherID);
-            if (teacher == null)
-            {
-                Console.WriteLine("Преподаватель с таким ID не найден.");
-                return;
-            }
-            Console.WriteLine("Введите ID курса:");
-            if (!int.TryParse(Console.ReadLine(), out int courseID))
-            {
-                Console.WriteLine("Нужно ввести число!");
-                return;
-            }
-            Course? course = courses.FirstOrDefault(c => c.ID == courseID);
-            if (course == null)
-            {
-                Console.WriteLine("Курс с таким ID не найден.");
-                return;
-            }
-            if (course.SetTeacher(teacher))
-            {
-                Console.WriteLine("Преподаватель успешно назначен на курс.");
-            }
-            else
-            {
-                Console.WriteLine("Этот преподаватель уже назначен на данный курс.");
-            }
-        }
-        
-        static void StudentToCourse()
-        {
-            Console.WriteLine("Введите ID студента:");
-            if (!int.TryParse(Console.ReadLine(), out int studentID))
-            {
-                Console.WriteLine("Нужно ввести число!");
-                return;
-            }
-            Student? student = students.FirstOrDefault(s => s.ID == studentID);
-            if (student == null)
-            {
-                Console.WriteLine("Студент с таким ID не найден.");
-                return;
-            }
-            
-            Console.WriteLine("Введите ID курса:");
-            if (!int.TryParse(Console.ReadLine(), out int courseID))
-            {
-                Console.WriteLine("Нужно ввести число!");
-                return;
-            }
-            Course? course = courses.FirstOrDefault(c => c.ID == courseID);
-            if (course == null)
-            {
-                Console.WriteLine("Курс с таким ID не найден.");
-                return;
-            }
-            
-            if (course.AddStudent(student))
-            {
-                Console.WriteLine("Студент успешно записан на курс.");
-            }
-            else
-            {
-                Console.WriteLine("Этот студент уже записан на данный курс.");
-            }
-        }
-        
-        static void StudentCourses()
-        {
-            Console.WriteLine("Введите ID студента:");
-            if (!int.TryParse(Console.ReadLine(), out int studentID))
-            {
-                Console.WriteLine("Нужно ввести число!");
-                return;
-            }
-            Student? student = students.FirstOrDefault(s => s.ID == studentID);
-            if (student == null)
-            {
-                Console.WriteLine("Студент с таким ID не найден.");
-                return;
-            }
-            
-            Console.WriteLine($"Курсы студента {student.Name}:");
-            student.ShowCourses();
-        }
-        
-        static void CourseStudents()
-        {
-            Console.WriteLine("Введите ID курса:");
-            if (!int.TryParse(Console.ReadLine(), out int courseID))
-            {
-                Console.WriteLine("Нужно ввести число!");
-                return;
-            }
-            Course? course = courses.FirstOrDefault(c => c.ID == courseID);
-            if (course == null)
-            {
-                Console.WriteLine("Курс с таким ID не найден.");
-                return;
-            }
-            Console.WriteLine($"Студенты курса {course.Name}:");
-            course.ShowStudents();
-        }
-        static void TeacherCourses()
-        {
-            Console.WriteLine("Введите ID преподавателя:");
-            if (!int.TryParse(Console.ReadLine(), out int teacherID))
-            {
-                Console.WriteLine("Нужно ввести число!");
-                return;
-            }
-            Teacher? teacher = teachers.FirstOrDefault(t => t.ID == teacherID);
-            if (teacher == null)
-            {
-                Console.WriteLine("Преподаватель с таким ID не найден.");
-                return;
-            }
-            Console.WriteLine($"Курсы преподавателя {teacher.Name}:");
-            teacher.ShowCourses();
-        }
+            public string Name { get; protected set; }
+            public int HP { get; protected set; }
+            public int MaxHP { get; protected set; }
+            public int Attack { get; protected set; }
+            public int Defense { get; protected set; } // защита
 
-        static void Main(string[] args)
-        {
-            students.Add(new Student("Кузнецов Артём Сергеевич", 18, Gender.Мужской, "art@mail.ru"));
-            students.Add(new Student("Волков Максим Андреевич", 21, Gender.Мужской, "maks@mail.ru"));
-            students.Add(new Student("Синявская Алиса Александровна", 17, Gender.Женский, "alisa@mail.ru"));
-            
-            teachers.Add(new Teacher("Васильев Дмитрий Михайлович", 35, Gender.Мужской, "dmit@mail.ru"));
-            teachers.Add(new Teacher("Алексеев Пётр Николаевич", 40, Gender.Мужской, "petr@mail.ru"));
-            teachers.Add(new Teacher("Кузнецова Мария Викторовна", 30, Gender.Женский, "masha@mail.ru"));
-            
-            courses.Add(new Course("Математика", "Изучение математики"));
-            courses.Add(new Course("Физика", "Изучение физики"));
-            courses.Add(new Course("Химия", "Изучение химии"));
-            
-            courses[0].SetTeacher(teachers[0]);
-            courses[1].SetTeacher(teachers[1]);
-            courses[2].SetTeacher(teachers[2]);
-            
-            while (true)
+            public Character(string name, int hp, int attack, int defense)
             {
-                Console.WriteLine("\nСИСТЕМА УПРАВЛЕНИЯ УНИВЕРСИТЕТОМ");
-                Console.WriteLine("1. Добавить студента");
-                Console.WriteLine("2. Показать всех студентов");
-                Console.WriteLine("3. Добавить преподавателя");
-                Console.WriteLine("4. Показать всех преподавателей");
-                Console.WriteLine("5. Создать курс");
-                Console.WriteLine("6. Показать все курсы");
-                Console.WriteLine("7. Назначить преподавателя на курс");
-                Console.WriteLine("8. Записать студента на курс");
-                Console.WriteLine("9. Показать курсы студента");
-                Console.WriteLine("10. Показать студентов курса");
-                Console.WriteLine("11. Показать курсы преподавателя");
-                Console.WriteLine("0. Выход");
-                Console.Write("\nВыберите действие: ");
-                string choice = Console.ReadLine() ?? "";
-                switch (choice)
+                Name = name;
+                HP = hp;
+                MaxHP = hp;
+                Attack = attack;
+                Defense = defense;
+            }
+            public void TakeDamage(int damage) // метод получения урона
+            {
+                HP = HP - damage;
+
+                if (HP < 0)
                 {
-                    case "1":
-                        AddStudent();
-                        break;
-                    case "2":
-                        AllStudents();
-                        break;
-                    case "3":
-                        AddTeacher();
-                        break;
-                    case "4":
-                        AllTeachers();
-                        break;
-                    case "5":
-                        AddCourse();
-                        break;
-                    case "6":
-                        AllCourses();
-                        break;
-                    case "7":
-                        TeacherToCourse();
-                        break;
-                    case "8":
-                        StudentToCourse();
-                        break;
-                    case "9":
-                        StudentCourses();
-                        break;
-                    case "10":
-                        CourseStudents();
-                        break;
-                    case "11":
-                        TeacherCourses();
-                        break;
-                    case "0":
-                        return; //завершает метод Main(), а вместе с ним и программу 
-                    default:
-                        Console.WriteLine("Такого пункта меню нет!");
-                        break;
-                    
+                    HP = 0;
                 }
             }
         }
+        public class Player : Character
+        {
+            public Weapon UsedWeapon { get; protected set; }
+            public Armor UsedArmor { get; protected set; }
+
+            public Player(string name, int hp, int attack, int defense)
+                : base(name, hp, attack, defense)
+            {
+                UsedWeapon = new Weapon("Начальный меч", 0);
+                UsedArmor = new Armor("Начальная броня", 0);
+            }
+            public void ChangeWeapon(Weapon weapon)
+            {
+                UsedWeapon = weapon;
+                Console.WriteLine("Вы экипировали новое оружие!");
+                UsedWeapon.PrintInfo();
+            }
+            public void ChangeArmor(Armor armor)
+            {
+                UsedArmor = armor;
+                Console.WriteLine("Вы экипировали новую броню!");
+                UsedArmor.PrintInfo();
+            }
+            public void UsePotion(Potion potion)
+            {
+                HP = MaxHP;
+                Console.WriteLine("Вы использовали зелье: " + potion.Name);
+                Console.WriteLine("Здоровье восстановлено до " + HP + " HP");
+            }
+        }
+        
+        public abstract class Vrag : Character
+        {
+            public VragType Type { get; protected set; }
+
+            public Vrag(string name, int hp, int attack, int defense, VragType type)
+                : base(name, hp, attack, defense)
+            {
+                Type = type;
+            }
+        }
+        public class Goblin : Vrag
+        {
+            public int CritChance { get; protected set; }
+
+            public Goblin()
+                : this("Гоблин", 1, 1, 1, 0) { }
+
+            protected Goblin(string name, double hp, double attack, double defense, int critBonus)
+                : base(name, (int)(40 * hp), (int)(10 * attack), (int)Math.Round(3 * defense), VragType.Goblin)
+            {
+                CritChance = 20 + critBonus;
+            }
+        }
+        public class Skelet : Vrag
+        {
+            public bool IgnoreDefense { get; protected set; }
+
+            public Skelet()
+                : this("Скелет", 1, 1, 1) { }
+
+            protected Skelet(string name, double hp, double attack, double defense)
+                : base(name, (int)(50 * hp), (int)(12 * attack), (int)Math.Round(5 * defense), VragType.Skelet)
+            {
+                IgnoreDefense = true;
+            }
+        }
+        public class Mag : Vrag
+        {
+            public int FreezeChance { get; protected set; }
+
+            public Mag()
+                : this("Маг", 1, 1, 1, 0) { }
+
+            protected Mag(string name, double hp, double attack, double defense, int freezeBonus)
+                : base(name, (int)(35 * hp), (int)(15 * attack), (int)Math.Round(2 * defense), VragType.Mag)
+            {
+                FreezeChance = 20 + freezeBonus;
+            }
+        }
+        
+        public class VVG : Goblin
+        {
+            public VVG()
+                : base("ВВГ", 2, 1.5, 1.2, 10) { }
+        }
+        public class Kovalsky : Skelet
+        {
+            public Kovalsky()
+                : base("Ковальский", 2.5, 1.3, 1.4) { }
+        }
+        public class ArchimageCpp : Mag
+        {
+            public ArchimageCpp()
+                : base("Архимаг C++", 1.8, 1.6, 1.1, 10) { }
+        }
+        public class PestovC : Skelet
+        {
+            public int FreezeChance { get; protected set; }
+
+            public PestovC()
+                : base("Пестов С--", 1.3, 1.8, 0.6)
+            {
+                FreezeChance = 35;
+            }
+        }
+        
+        
+        static Random random = new Random();
+        static Vrag CreateRandomVrag()
+        {
+            int number = random.Next(1, 4);
+            switch (number)
+            {
+                case 1:
+                    return new Goblin();
+                case 2:
+                    return new Skelet();
+                default:
+                    return new Mag();
+            }
+        }
+        static Vrag CreateRandomBoss()
+        {
+            int number = random.Next(1, 5);
+            switch (number)
+            {
+                case 1:
+                    return new VVG();
+                case 2:
+                    return new Kovalsky();
+                case 3:
+                    return new ArchimageCpp();
+                default:
+                    return new PestovC();
+            }
+        }
+        
+        static int turn = 0;
+
+        static void NextTurn(Player player)
+        {
+            turn++;
+
+            Console.WriteLine();
+            Console.WriteLine("Ход: " + turn);
+
+            if (turn % 10 == 0)
+            {
+                Vrag boss = CreateRandomBoss();
+
+                Console.WriteLine("ПОЯВИЛСЯ БОСС!");
+                Console.WriteLine("Имя: " + boss.Name);
+                Console.WriteLine("Здоровье: " + boss.HP);
+                Console.WriteLine("Атака: " + boss.Attack);
+                Console.WriteLine("Защита: " + boss.Defense);
+
+                Fight(player, boss);
+            }
+            else
+            {
+                int eventNumber = random.Next(1, 3);
+
+                if (eventNumber == 1)
+                {
+                    OpenChest(player);
+                }
+                else
+                {
+                    Vrag vrag = CreateRandomVrag();
+
+                    Console.WriteLine("Появился враг!");
+                    Console.WriteLine("Имя: " + vrag.Name);
+                    Console.WriteLine("Здоровье: " + vrag.HP);
+                    Console.WriteLine("Атака: " + vrag.Attack);
+                    Console.WriteLine("Защита: " + vrag.Defense);
+
+                    Fight(player, vrag);
+                }
+            }
+        }
+        
+        static Predmet CreateRandomPredmet()
+        {
+            int number = random.Next(1, 4);
+
+            switch (number)
+            {
+                case 1:
+                    return new Potion("Большое зелье", 100);
+
+                case 2:
+                    return new Weapon("Железный меч", 10);
+
+                default:
+                    return new Armor("Железная броня", 10);
+            }
+        }
+        static void OpenChest(Player player)
+        {
+            Console.WriteLine("Ты нашел сундук!");
+            Console.WriteLine("Внутри находится предмет:");
+
+            Predmet predmet = CreateRandomPredmet();
+
+            if (predmet is Potion potion)
+            {
+                potion.PrintInfo();
+                player.UsePotion(potion);
+            }
+            else if (predmet is Weapon weapon)
+            {
+                weapon.PrintInfo();
+
+                Console.WriteLine("Твоё текущее оружие:");
+                player.UsedWeapon.PrintInfo();
+
+                Console.WriteLine("Экипировать новое оружие?");
+                Console.WriteLine("1 — Да");
+                Console.WriteLine("0 — Нет");
+
+                string input = Console.ReadLine();
+
+                if (input == "1")
+                {
+                    player.ChangeWeapon(weapon);
+                }
+                else
+                {
+                    Console.WriteLine("Ты выбросил оружие.");
+                }
+            }
+            else if (predmet is Armor armor)
+            {
+                armor.PrintInfo();
+
+                Console.WriteLine("Твоя текущая броня:");
+                player.UsedArmor.PrintInfo();
+
+                Console.WriteLine("Экипировать новую броню?");
+                Console.WriteLine("1 — Да");
+                Console.WriteLine("0 — Нет");
+
+                string input = Console.ReadLine();
+
+                if (input == "1")
+                {
+                    player.ChangeArmor(armor);
+                }
+                else
+                {
+                    Console.WriteLine("Ты выбросил броню.");
+                }
+            }
+        }
+        static void Fight(Player player, Vrag vrag)
+        {
+            bool playerFrozen = false;
+            bool playerDefending = false;
+
+            Console.WriteLine();
+            Console.WriteLine("НАЧАЛО БОЯ!");
+            Console.WriteLine("Противник: " + vrag.Name);
+
+            while (player.HP > 0 && vrag.HP > 0)
+            {
+                Console.WriteLine();
+                Console.WriteLine("Твоё здоровье: " + player.HP + "/" + player.MaxHP);
+                Console.WriteLine("Здоровье врага: " + vrag.HP);
+                Console.WriteLine();
+
+                if (playerFrozen == true)
+                {
+                    Console.WriteLine("Ты заморожен и пропускаешь ход!");
+                    playerFrozen = false;
+                }
+                else
+                {
+                    Console.WriteLine("Выбери действие:");
+                    Console.WriteLine("1 — Атаковать");
+                    Console.WriteLine("2 — Защищаться");
+                    int choice;
+                    while (!int.TryParse(Console.ReadLine(), out choice) || (choice != 1 && choice != 2))
+                    {
+                        Console.WriteLine("Введи 1 или 2:");
+                    }
+
+                    if (choice == 1)
+                    {
+                        int damage = player.Attack + player.UsedWeapon.AttackBonus - vrag.Defense;
+
+                        if (damage < 1) //минимальный урон
+                        {
+                            damage = 1;
+                        }
+
+                        Console.WriteLine("Ты атакуешь врага!");
+
+                        vrag.TakeDamage(damage);
+
+                        Console.WriteLine("Нанесён урон: " + damage);
+                    }
+                    else
+                    {
+                        playerDefending = true;
+                        Console.WriteLine("Ты приготовился защищаться.");
+                    }
+                }
+
+                if (vrag.HP <= 0)
+                {
+                    break;
+                }
+
+                int enemyDamage = vrag.Attack;
+
+                if (vrag is Goblin goblin)
+                {
+                    if (random.Next(1, 101) <= goblin.CritChance)
+                    {
+                        enemyDamage = enemyDamage * 2;
+                        Console.WriteLine("Критический удар!");
+                    }
+                }
+                
+                
+                if (vrag is Skelet || vrag is PestovC)
+                {
+                    Console.WriteLine("Враг игнорирует твою защиту!");
+                    player.TakeDamage(enemyDamage);
+                }
+                else if (playerDefending == true)
+                {
+                    int chance = random.Next(1, 101);
+
+                    if (chance <= 40)
+                    {
+                        Console.WriteLine("Ты полностью уклонилась от атаки!");
+                    }
+                    else
+                    {
+                        int defense = player.Defense + player.UsedArmor.DefenseBonus;
+                        int blockPercent = random.Next(70, 101);
+
+                        int blockedDamage = defense * blockPercent / 100;
+                        int finalDamage = enemyDamage - blockedDamage;
+
+                        if (finalDamage < 0)
+                        {
+                            finalDamage = 0;
+                        }
+
+                        player.TakeDamage(finalDamage);
+
+                        Console.WriteLine("Ты заблокировала часть урона!");
+                        Console.WriteLine("Полученный урон: " + finalDamage);
+                    }
+                }
+                else
+                {
+                    player.TakeDamage(enemyDamage);
+                    Console.WriteLine("Враг нанёс урон: " + enemyDamage);
+                }
+                
+                int freezeChance = 0;
+                if (vrag is Mag mag)
+                {
+                    freezeChance = mag.FreezeChance;
+                }
+                else if (vrag is PestovC pestov)
+                {
+                    freezeChance = pestov.FreezeChance;
+                }
+                if (freezeChance > 0 && random.Next(1, 101) <= freezeChance)
+                {
+                    playerFrozen = true;
+                    Console.WriteLine("Враг заморозил тебя!");
+                }
+
+                playerDefending = false;
+            }
+
+            if (player.HP <= 0)
+            {
+                Console.WriteLine("Ты проиграл!");
+            }
+            else
+            {
+                Console.WriteLine("Ты победил врага: " + vrag.Name);
+            }
+        }
+        
+        static void Main(string[] args)
+        {
+            Player player = new Player("Игрок", 100, 10, 5);
+
+            Console.WriteLine("Добро пожаловать в игру!");
+
+            while (player.HP > 0)
+            {
+                Console.WriteLine();
+                Console.WriteLine("Нажми Enter для следующего хода или 0 для выхода.");
+
+                string input = Console.ReadLine();
+
+                if (input == "0")
+                {
+                    break;
+                }
+                NextTurn(player);
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("Игра окончена.");
+
+        }
+        
+        
     }
 }
 
